@@ -576,6 +576,8 @@ class _MyAppState extends State<PluginPage> {
         }
 
         if (Utils.equals(paras[0], "NFC_ONLINE") || Utils.equals(paras[0], "NFC_OFFLINE")) {
+          print("ondotraderesult NFC:"+paras[1]);
+
           Future geticctag = _flutterPluginQpos.getICCTag("PLAINTEXT", 1, 1, "9F06");
           String icctag = await geticctag;
           String tlv = "8A025931"+icctag;
@@ -750,6 +752,10 @@ class _MyAppState extends State<PluginPage> {
       case 'onUpdateMasterKeyResult':
         break;
       case 'onReturnUpdateIPEKResult':
+        print('onReturnUpdateIPEKResult'+parameters!);
+        setState(() {
+          display = "onReturnUpdateIPEKResult :"+parameters;
+        });
         break;
       case 'onBluetoothBonding':
         break;
@@ -917,6 +923,12 @@ class _MyAppState extends State<PluginPage> {
             Navigator.pop(_keyboardContext!);
             _keyboardContext = null;
           }
+        });
+        break;
+      case 'onRequestGenerateTransportKey':
+        print('onRequestGenerateTransportKey'+parameters!);
+        setState(() {
+          display = parameters;
         });
         break;
       default:
@@ -1088,6 +1100,8 @@ class _MyAppState extends State<PluginPage> {
         // _flutterPluginQpos.doSetBuzzerOperation(3);
         // _flutterPluginQpos.setShutDownTime(20);
         // _flutterPluginQpos.setSleepModeTime(10);
+        // _flutterPluginQpos.generateTransportKey(10);
+        // _flutterPluginQpos.updateIPEKByTransportKey("00","FFFF9876543210E00001","6963DA36443746807E3FDEBCA6D4AD22","AF8C074A692A3666","FFFF9876543210E00001","6963DA36443746807E3FDEBCA6D4AD22","AF8C074A692A3666","FFFF9876543210E00001","6963DA36443746807E3FDEBCA6D4AD22","AF8C074A692A3666");
         // _flutterPluginQpos.isCardExist(10).then((value) =>  setState(() {
         //   if(value!){
         //     setState(() {
