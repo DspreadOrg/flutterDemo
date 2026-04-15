@@ -487,6 +487,7 @@ class _MyAppState extends State<PluginPage> {
     _flutterPluginQpos.setCardTradeMode(CardTradeMode.SWIPE_TAP_INSERT_CARD_NOTUP);
     // _flutterPluginQpos.setDoTradeMode(DoTradeMode.COMMON);
     _flutterPluginQpos.doTrade(keyIndex);
+    // _flutterPluginQpos.doCheckCard(20);
   }
 
   Future<void> parasListener(QPOSModel datas) async {
