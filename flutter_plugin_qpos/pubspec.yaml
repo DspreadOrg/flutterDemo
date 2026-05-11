@@ -4,7 +4,7 @@ version: 0.2.2
 homepage: "https://gitlab.com/dspread/flutter_demo/-/tree/master/flutter_plugin_qpos"
 
 environment:
-  sdk: '>=2.12.0 <3.0.0'
+  sdk: '>=2.17.0 <3.0.0'
   flutter: ">=1.12.0"
 
 dependencies:

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -44,6 +43,16 @@ final communicationMode = const [
   'UNKNOW',
 ];
 
+enum MifareCardType {
+  CLASSIC,
+  ULTRALIGHT,
+}
+
+enum MifareKeyClass {
+  KEY_A,
+  KEY_B,
+}
+
 
 class _MyAppState extends State<PluginPage> {
   BuildContext? _keyboardContext;
@@ -67,6 +76,9 @@ class _MyAppState extends State<PluginPage> {
   var _mifareBlockAddrTxt = new TextEditingController();
   var _mifareValueTxt = new TextEditingController();
 
+  String mifareBlockAddr = "";
+  String mifareOperateType = "";
+
 
   @override
   void initState() {
@@ -88,9 +100,6 @@ class _MyAppState extends State<PluginPage> {
     if (_subscription != null) {
       _subscription!.cancel();
     }
-    _mifareBlockAddrTxt.dispose();
-    _mifareValueTxt.dispose();
-    items = null;
   }
 
   // Platform messages are asynchronous, so we initialize in an async method.
@@ -229,7 +238,7 @@ class _MyAppState extends State<PluginPage> {
               value: "1",
             ),
             PopupMenuItem(
-              child: Text("RESTORE"),
+              child: Text("READ VALUE"),
               value: "2",
             ),
           ]);
@@ -289,7 +298,7 @@ class _MyAppState extends State<PluginPage> {
                 Expanded(
                     child: ElevatedButton(
                         onPressed: () {
-                          _flutterPluginQpos.pollOnMifareCard(10);
+                          _flutterPluginQpos.activateMifareCard(10);
                         },
                         child: Text('pollOnMifare'))),
                 Expanded(
@@ -300,7 +309,7 @@ class _MyAppState extends State<PluginPage> {
                         var blockAddress = _mifareBlockAddrTxt.text;
                         print("address:"+blockAddress);
                         if(blockAddress.length == 0) blockAddress = "0A";
-                        _flutterPluginQpos.authenticateMifareCard("CLASSIC", "Key A", blockAddress, "ffffffffffff", 20);
+                        _flutterPluginQpos.authenticateMifareCard(MifareCardType.CLASSIC.name, MifareKeyClass.KEY_A.name, blockAddress, "ffffffffffff", 20);
 
                       },
                       child: Text('authenticateMifare'),
@@ -322,7 +331,7 @@ class _MyAppState extends State<PluginPage> {
                           var blockAddress = _mifareBlockAddrTxt.text;
                           print("address:"+blockAddress);
                           if(blockAddress.length == 0) blockAddress = "0A";
-                          _flutterPluginQpos.readMifareCard("CLASSIC", blockAddress, 20);
+                          _flutterPluginQpos.readMifareBlock(MifareCardType.CLASSIC.name, blockAddress, 20);
                         },
                         child: Text('readMifare'))),
                 Expanded(
@@ -333,15 +342,15 @@ class _MyAppState extends State<PluginPage> {
                         print("address:"+blockAddress+" value:"+value);
                         if(blockAddress.length == 0) blockAddress = "0A";
                         if(value.length == 0) value = "0002";
-                        _flutterPluginQpos.setIsOperateMifare(false);//set false so the int value won't be conver to Hex
-                        _flutterPluginQpos.writeMifareCard("CLASSIC", blockAddress, value,20);
+                        // _flutterPluginQpos.setIsOperateMifare(false);//set false so the int value won't be conver to Hex // SDK will call internally
+                        _flutterPluginQpos.writeMifareBlock(MifareCardType.CLASSIC.name, blockAddress, value,20);
                       },
                       child: Text('writeMifare'),
                     )),
                 Expanded(
                     child: ElevatedButton(
                         onPressed: () {
-                          _flutterPluginQpos.finishMifareCard(10);
+                          _flutterPluginQpos.deactivateMifareCard(10);
                         },
                         child: Text('finishMifare')))
               ],
@@ -470,6 +479,7 @@ class _MyAppState extends State<PluginPage> {
       scanFinish = 0;
       items = null;
     });
+    _mAddress = item;
     await _flutterPluginQpos.connectBluetoothDevice(item);
   }
 
@@ -477,13 +487,11 @@ class _MyAppState extends State<PluginPage> {
     await _flutterPluginQpos.disconnectBT();
   }
 
-
-
   void startDoTrade() {
     int keyIndex = 0;
     // params['keyIndex'] = 0;
     _flutterPluginQpos.setFormatId(FormatID.DUKPT);
-    // _flutterPluginQpos.setFormatId("0002");
+    // _flutterPluginQpos.setFormatId("0018");
     _flutterPluginQpos.setCardTradeMode(CardTradeMode.SWIPE_TAP_INSERT_CARD_NOTUP);
     // _flutterPluginQpos.setDoTradeMode(DoTradeMode.COMMON);
     _flutterPluginQpos.doTrade(keyIndex);
@@ -665,7 +673,7 @@ class _MyAppState extends State<PluginPage> {
         break;
       case 'onQposIsCardExist':
         break;
-      case 'onSearchMifareCardResult':
+      case 'onActivateMifareCardResult':
         setState(() {
           display = parameters!;
         });
@@ -839,7 +847,7 @@ class _MyAppState extends State<PluginPage> {
         break;
       case 'onBluetoothBondFailed':
         break;
-      case 'onWriteMifareCardResult':
+      case 'onWriteMifareBlockResult':
         setState(() {
           display = parameters!;
         });
@@ -872,6 +880,35 @@ class _MyAppState extends State<PluginPage> {
           display = parameters!;
         });
         break;
+      case 'onReadMifareBlockResult':
+        setState(() {
+          display = parameters!;
+        });
+        break;
+      case 'onIncreaseValueResult':
+        setState(() {
+          display = parameters!;
+          mifareOperateType = "ADD";
+          _flutterPluginQpos.transferBlock(mifareBlockAddr);
+        });
+        break;
+      case 'onDecreaseValueResult':
+        setState(() {
+          display = parameters!;
+          mifareOperateType = "REDUCE";
+          _flutterPluginQpos.transferBlock(mifareBlockAddr);
+        });
+        break;
+      case 'onTransferValueResult':
+        setState(() {
+          display = parameters!+"\nCmd:+"+mifareOperateType+"\nBlock addr:"+mifareBlockAddr;
+        });
+        break;
+      case 'onReadMifareValueResult':
+        setState(() {
+          display = parameters!;
+        });
+        break;
       case 'onOperateMifareCardResult':
         setState(() {
           display = parameters!;
@@ -886,7 +923,7 @@ class _MyAppState extends State<PluginPage> {
         break;
       case 'getMifareCardVersion':
         break;
-      case 'onFinishMifareCardResult':
+      case 'onDeactivateMifareCardResult':
         setState(() {
           display = parameters!;
         });
@@ -899,7 +936,7 @@ class _MyAppState extends State<PluginPage> {
         break;
       case 'onReturnAESTransmissonKeyResult':
         break;
-      case 'onVerifyMifareCardResult':
+      case 'onAuthenticateMifareCardResult':
         setState(() {
           display = parameters!;
         });
@@ -1096,7 +1133,6 @@ class _MyAppState extends State<PluginPage> {
     switch (string) {
       case "0":
         _flutterPluginQpos.getQposId();
-
         // _flutterPluginQpos.setBuzzerStatus(0);
         // _flutterPluginQpos.doSetBuzzerOperation(3);
         // _flutterPluginQpos.setShutDownTime(20);
@@ -1153,26 +1189,33 @@ class _MyAppState extends State<PluginPage> {
   }
 
   void onOperateMifareButtonSelected(String string, BuildContext context) {
-    var mifareCardOperationType = "ADD";
+    // var mifareCardOperationType = "ADD";
+    var blockAddress = _mifareBlockAddrTxt.text;
+    var value = int.tryParse(_mifareValueTxt.text.trim());
+    if(blockAddress.length == 0) blockAddress = "0A";
+    if(value == null) value = 1;
+    mifareBlockAddr = blockAddress;
     switch (string) {
       case "0":
-        mifareCardOperationType = "ADD";
+      // mifareCardOperationType = "ADD";
+        _flutterPluginQpos.increaseValue(blockAddress, value, 20);
         break;
       case "1":
-        mifareCardOperationType = "REDUCE";
+      // mifareCardOperationType = "REDUCE";
+        _flutterPluginQpos.decreaseValue(blockAddress, value, 20);
         break;
       case "2":
-        mifareCardOperationType = "RESTORE";
+      // mifareCardOperationType = "RESTORE";
+        _flutterPluginQpos.readMifareValue(blockAddress, 20);
         break;
+
       default:
         break;
     }
-    var blockAddress = _mifareBlockAddrTxt.text;
-    var value = _mifareValueTxt.text;
-    print("operate address:"+blockAddress+" value:"+value);
-    if(blockAddress.length == 0) blockAddress = "0A";
-    if(value.length == 0) value = "01";
-    _flutterPluginQpos.operateMifareCardData(mifareCardOperationType, blockAddress, value, 20);
+
+    print("operate address:"+blockAddress+" value:"+value.toString());
+
+    // _flutterPluginQpos.operateMifareCardData(mifareCardOperationType, blockAddress, value, 20);
   }
   void _showKeyboard(BuildContext context, List keyList, String parameters) {
     print("_showKeyboard:"+keyList.toString()+" "+parameters);
