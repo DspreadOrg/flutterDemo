@@ -490,6 +490,7 @@ class _MyAppState extends State<PluginPage> {
   void startDoTrade() {
     int keyIndex = 0;
     // params['keyIndex'] = 0;
+    // _flutterPluginQpos.setPanMaskFormat(4,4);
     _flutterPluginQpos.setFormatId(FormatID.DUKPT);
     // _flutterPluginQpos.setFormatId("0018");
     _flutterPluginQpos.setCardTradeMode(CardTradeMode.SWIPE_TAP_INSERT_CARD_NOTUP);
